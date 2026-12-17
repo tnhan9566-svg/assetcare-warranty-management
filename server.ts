@@ -1,9 +1,10 @@
 import 'dotenv/config';
-import express, { Request, Response } from 'express';
+import express from 'express';
+import type { Request, Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { exec } from 'node:child_process';
 import sql from 'mssql';
-import { createServer as createViteServer } from 'vite';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -706,6 +707,7 @@ async function startServer() {
 
   // Vite middleware in dev / static dist in prod
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -720,7 +722,11 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[AssetCare] Server running at http://localhost:${PORT}`);
+    const url = `http://localhost:${PORT}`;
+    console.log(`[AssetCare] Server running at ${url}`);
+    if (process.platform === 'win32' && process.env.NODE_ENV !== 'production' && process.env.AUTO_OPEN !== 'false') {
+      exec(`start "" "${url}"`);
+    }
   });
 }
 
